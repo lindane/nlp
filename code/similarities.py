@@ -135,6 +135,80 @@ def gensim_cos(content,test_news):
         # print   "index:%d similarities:%f" % (index, score)
         print   "index:%d similarities:%f content:%s" % (index, score, content[index])
 
+
+def find_top_similar(content, query_line, method='tfidf_sparse', top_k=6):
+    """
+    在语料 content 中检索与 query_line 最相似的 top_k 条记录，返回结构化结果。
+
+    Parameters
+    ----------
+    content : list[str]
+        按行分词后的语料行列表（每行为空格分隔的词串）。
+    query_line : str
+        待查句子（空格分词）。
+    method : str
+        'tfidf_sparse' — Dictionary + TfidfModel + SparseMatrixSimilarity，score 越大越相似；
+        'simhash'      — Simhash distance，score 越小越相似。
+    top_k : int
+        返回条数，默认 6。
+
+    Returns
+    -------
+    list[dict]
+        每项包含 index(int)、score(float)、snippet(原文前 120 字符)。
+    """
+    stopwords = load_stopwords()
+
+    # 语料分词 + 去停用词
+    corpus_tokens = [[word for word in line.split() if word not in stopwords] for line in content]
+
+    # query 分词 + 去停用词
+    query_tokens = [word for word in query_line.split() if word not in stopwords]
+
+    if method == 'tfidf_sparse':
+        dictionary = corpora.Dictionary(corpus_tokens)
+        corpus = [dictionary.doc2bow(doc) for doc in corpus_tokens]
+        tfidf = models.TfidfModel(corpus)
+
+        query_vec = tfidf[dictionary.doc2bow(query_tokens)]
+        index = similarities.SparseMatrixSimilarity(
+            tfidf[corpus], num_features=len(dictionary.keys())
+        )
+        sims = index[query_vec]
+
+        ranked = sorted(enumerate(sims), key=lambda item: -item[1])[:top_k]
+        results = [
+            {
+                "index": int(idx),
+                "score": float(score),
+                "snippet": content[idx][:120],
+            }
+            for idx, score in ranked
+        ]
+
+    elif method == 'simhash':
+        query_hash = Simhash(query_tokens)
+        distances = []
+        for tokens in corpus_tokens:
+            doc_hash = Simhash(tokens)
+            distances.append(query_hash.distance(doc_hash))
+
+        ranked = sorted(enumerate(distances), key=lambda item: item[1])[:top_k]
+        results = [
+            {
+                "index": int(idx),
+                "score": float(dist),
+                "snippet": content[idx][:120],
+            }
+            for idx, dist in ranked
+        ]
+
+    else:
+        raise ValueError("Unsupported method: %s" % method)
+
+    return results
+
+
 if __name__ == '__main__':
     reload(sys)
     sys.setdefaultencoding('utf8')
