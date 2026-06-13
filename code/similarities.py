@@ -135,6 +135,32 @@ def gensim_cos(content,test_news):
         # print   "index:%d similarities:%f" % (index, score)
         print   "index:%d similarities:%f content:%s" % (index, score, content[index])
 
+def find_top_similar(content, query_line, method='tfidf_sparse', top_k=6):
+    stopwords = load_stopwords()
+    x = [[word for word in line.split() if word not in stopwords] for line in content]
+    query_tokens = [word for word in query_line.split() if word not in stopwords]
+
+    if method == 'tfidf_sparse':
+        dictionary = corpora.Dictionary(x)
+        corpus = [dictionary.doc2bow(doc) for doc in x]
+        tfidf = models.TfidfModel(corpus)
+        query_bow = tfidf[dictionary.doc2bow(query_tokens)]
+        index = similarities.SparseMatrixSimilarity(tfidf[corpus], num_features=len(dictionary.keys()))
+        sim = index[tfidf[query_bow]]
+        ranked = sorted(enumerate(sim), key=lambda item: -item[1])[:top_k]
+    elif method == 'simhash':
+        query_hash = Simhash(query_tokens)
+        sim = [query_hash.distance(Simhash(tokens)) for tokens in x]
+        ranked = sorted(enumerate(sim), key=lambda item: item[1])[:top_k]
+    else:
+        raise ValueError("method must be 'tfidf_sparse' or 'simhash'")
+
+    return [
+        {'index': int(idx), 'score': float(score), 'snippet': content[idx][:120]}
+        for idx, score in ranked
+    ]
+
+
 if __name__ == '__main__':
     reload(sys)
     sys.setdefaultencoding('utf8')
