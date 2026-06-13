@@ -189,6 +189,22 @@ def do_lda_usemulticore():
     end = time.clock()
     print('[lda]Running time: %s Seconds' % (end - start))
 
+def doc_top_topics(lda_model, tfidf_corpus_row, top_n=3):
+    topic_dist = lda_model[tfidf_corpus_row]
+    sorted_topics = sorted(topic_dist, key=lambda x: x[1], reverse=True)
+    return [{"topic_id": int(tid), "weight": float(w)} for tid, w in sorted_topics[:top_n]]
+
+
+def corpus_topic_matrix(lda_model, corpus_tfidf, num_topics):
+    matrix = []
+    for doc in corpus_tfidf:
+        vec = [0.0] * num_topics
+        for tid, w in lda_model[doc]:
+            vec[tid] = float(w)
+        matrix.append(vec)
+    return matrix
+
+
 if __name__ == '__main__':
 
     #test_bow()
