@@ -189,6 +189,48 @@ def do_lda_usemulticore():
     end = time.clock()
     print('[lda]Running time: %s Seconds' % (end - start))
 
+def doc_top_topics(lda_model, tfidf_corpus_row, top_n=3):
+    """对单条 TF-IDF 语料行，返回按 weight 降序的 top_n 主题分布。
+
+    Args:
+        lda_model: 已训练的 LDA 模型。
+        tfidf_corpus_row: 单条 TF-IDF 语料行（bow/tfidf 元组列表）。
+        top_n: 返回权重最高的前 n 个主题，默认 3。
+
+    Returns:
+        list[dict]: 每项包含 topic_id (int) 与 weight (float)，按 weight 降序排列。
+    """
+    topic_dist = lda_model[tfidf_corpus_row]
+    sorted_topics = sorted(topic_dist, key=lambda x: x[1], reverse=True)
+    return [
+        {"topic_id": int(topic_id), "weight": float(weight)}
+        for topic_id, weight in sorted_topics[:top_n]
+    ]
+
+
+def corpus_topic_matrix(lda_model, corpus_tfidf, num_topics):
+    """对整个 TF-IDF 语料逐条展开为长度 num_topics 的稠密主题向量。
+
+    语义与 clustering.py 的 transformedCorpus2Vec 一致：
+    稀疏主题元组中未出现的位置填 0.0。
+
+    Args:
+        lda_model: 已训练的 LDA 模型。
+        corpus_tfidf: TF-IDF 语料列表。
+        num_topics: 主题总数，即向量长度。
+
+    Returns:
+        list[list[float]]: 每条语料对应一个长度为 num_topics 的浮点列表。
+    """
+    result = []
+    for doc in corpus_tfidf:
+        vec = [0.0] * num_topics
+        for topic_id, weight in lda_model[doc]:
+            vec[topic_id] = weight
+        result.append(vec)
+    return result
+
+
 if __name__ == '__main__':
 
     #test_bow()
