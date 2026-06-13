@@ -135,6 +135,17 @@ def do_cluster_dbscan(x,articles_content):
         print "eps=%.2f silhouette=%.2f" % (eps,silhouette)
 
 
+def cluster_keyword_summary(labels, articles_content, top_k=10):
+    labels = np.array(labels)
+    articles_content = np.array(articles_content)
+    summary = {}
+    for cid in set(labels):
+        if cid == -1:
+            continue
+        cluster_articles = articles_content[labels == cid]
+        keywords = get_keywords(cluster_articles)
+        summary[int(cid)] = list(keywords[:top_k])
+    return summary
 
 
 
