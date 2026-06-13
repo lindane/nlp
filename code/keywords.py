@@ -3,6 +3,51 @@
 from jieba import analyse
 tfidf = analyse.extract_tags
 
+
+def compare_keyword_methods(text, topK=10, allowPOS=('n', 'ns', 'vn', 'v', 'nz')):
+    """比较 TF-IDF 与 TextRank 两种关键词提取方法的结果。
+
+    Parameters
+    ----------
+    text : str
+        待提取关键词的文本。
+    topK : int, optional
+        每种方法返回的关键词数量，默认 10。
+    allowPOS : tuple, optional
+        允许的词性过滤集合，默认 ('n', 'ns', 'vn', 'v', 'nz')。
+
+    Returns
+    -------
+    dict
+        tfidf        : list[str]  TF-IDF 关键词列表
+        textrank     : list[str]  TextRank 关键词列表
+        overlap      : list[str]  两者交集关键词列表
+        overlap_ratio: float      Jaccard 相似系数 len(交集)/len(并集)
+    """
+    analyse.set_stop_words("stopwords.txt")
+
+    keywords_tfidf = analyse.extract_tags(
+        text, topK=topK, withWeight=False, allowPOS=allowPOS
+    )
+    keywords_textrank = analyse.textrank(
+        text, topK=topK, withWeight=False, allowPOS=allowPOS
+    )
+
+    set_tfidf = set(keywords_tfidf)
+    set_textrank = set(keywords_textrank)
+
+    overlap = set_tfidf & set_textrank
+    union = set_tfidf | set_textrank
+    overlap_ratio = len(overlap) / len(union) if union else 0.0
+
+    return {
+        'tfidf': keywords_tfidf,
+        'textrank': keywords_textrank,
+        'overlap': list(overlap),
+        'overlap_ratio': overlap_ratio,
+    }
+
+
 if __name__ == '__main__':
 
     text="""
