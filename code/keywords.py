@@ -3,6 +3,24 @@
 from jieba import analyse
 tfidf = analyse.extract_tags
 
+
+def compare_keyword_methods(text, topK=10, allowPOS=('n', 'ns', 'vn', 'v', 'nz')):
+    analyse.set_stop_words("stopwords.txt")
+    tfidf_keywords = analyse.extract_tags(text, topK=topK, withWeight=False, allowPOS=allowPOS)
+    textrank_keywords = analyse.textrank(text, topK=topK, withWeight=False, allowPOS=allowPOS)
+    tfidf_set = set(tfidf_keywords)
+    textrank_set = set(textrank_keywords)
+    overlap = sorted(tfidf_set & textrank_set)
+    union = tfidf_set | textrank_set
+    overlap_ratio = len(tfidf_set & textrank_set) / float(len(union)) if union else 0.0
+    return {
+        'tfidf': tfidf_keywords,
+        'textrank': textrank_keywords,
+        'overlap': overlap,
+        'overlap_ratio': overlap_ratio,
+    }
+
+
 if __name__ == '__main__':
 
     text="""
