@@ -88,6 +88,31 @@ def get_keywords(articles):
     return keywords_tfidf
 
 
+def cluster_keyword_summary(labels, articles_content, top_k=10):
+    """对每个非噪音簇提取关键词汇总。
+
+    Args:
+        labels: DBSCAN 输出的标签数组（-1 表示噪音点）。
+        articles_content: 与语料行一一对应的文章列表。
+        top_k: 每个簇返回的关键词数量，默认 10。
+
+    Returns:
+        dict[int, list[str]]: 簇 id → 关键词列表，不包含 -1。
+    """
+    labels = np.array(labels)
+    articles_content = np.array(articles_content)
+    summary = {}
+
+    for cluster_id in sorted(set(labels)):
+        if cluster_id == -1:
+            continue
+        cluster_articles = articles_content[labels == cluster_id]
+        keywords = get_keywords(cluster_articles)
+        summary[int(cluster_id)] = keywords[:top_k]
+
+    return summary
+
+
 def do_cluster(x,articles_content):
     start = time.clock()
 
