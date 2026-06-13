@@ -30,6 +30,15 @@ def do_posseq(text):
 
     print " ".join(["%s /%s" % (w,tag) for w,tag in seg_lig])
 
+
+def filter_pos_entities(text, tags=('nr', 'ns', 'nt', 'nz')):
+    return [(w, tag) for w, tag in jieba.posseg.cut(text) if tag in tags]
+
+
+def format_pos_line(text):
+    return " ".join(["%s /%s" % (w, tag) for w, tag in jieba.posseg.cut(text)])
+
+
 if __name__ == '__main__':
 
     #do_posseq("我爱北京天安门")
