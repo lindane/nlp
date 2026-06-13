@@ -20,6 +20,16 @@ import jieba
 import jieba.posseg
 
 
+def filter_pos_entities(text, tags=('nr', 'ns', 'nt', 'nz')):
+    seg = jieba.posseg.cut(text)
+    return [(w, t) for w, t in seg if t in tags]
+
+
+def format_pos_line(text):
+    seg = jieba.posseg.cut(text)
+    return " ".join(["%s /%s" % (w, tag) for w, tag in seg])
+
+
 def do_posseq(text):
     #seg_lig=jieba.cut(text,cut_all=False)
 
